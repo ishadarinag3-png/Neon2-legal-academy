@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Legal Academy",
+  "description": "Practical legal education platform for court registry procedures, legal drafting practice, and case law research.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
