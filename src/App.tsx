@@ -1,16 +1,61 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, FileText, Menu, Scale, X } from 'lucide-react';
-import { PRACTICE_SECTIONS, STUDY_PILLARS, type SectionId } from './data/curriculum';
+import { CoursesPage } from './components/CoursesPage';
+import { FilingCoverLetterExercise } from './components/FilingCoverLetterExercise';
+import { JudgmentLibrary } from './components/JudgmentLibrary';
+import { LearningDirectory } from './components/LearningDirectory';
+import { NewCaseFilingLesson } from './components/NewCaseFilingLesson';
+import { OwnerDashboard } from './components/OwnerDashboard';
+import { PremiumPracticeLesson } from './components/PremiumPracticeLesson';
+import { StagingReviewGate } from './components/StagingReviewGate';
+import {
+  PRACTICE_SECTIONS,
+  STUDY_PILLARS,
+  type PracticeSectionId,
+  type SectionId,
+} from './data/curriculum';
+import { EXERCISE_META } from './data/filingCoverLetterExercise';
+import { LESSON_META } from './data/newCaseFilingLesson';
+import {
+  getDefaultSiteSettings,
+  subscribeSiteSettings,
+  type SiteSettingsRecord,
+} from './lib/siteSettings';
 
-function parseSectionFromHash(hash: string): SectionId {
+type AppRoute =
+  | { section: SectionId; detailSlug?: never; focusSection?: never }
+  | { section: 'registry'; detailSlug: 'new-case-filing'; focusSection?: 'checklist' }
+  | { section: 'drafting'; detailSlug: 'filing-cover-letter'; focusSection?: never }
+  | { section: 'courses'; detailSlug: 'filing-defects-drill'; focusSection?: never };
+
+function parseRouteFromHash(hash: string): AppRoute {
   const cleaned = hash.replace(/^#\/?/, '').trim().toLowerCase();
-  if (cleaned === 'registry' || cleaned === 'drafting' || cleaned === 'judgments') {
-    return cleaned;
+  if (cleaned === 'courses/court-registry-essentials/lessons/filing-defects-drill') {
+    return { section: 'courses', detailSlug: 'filing-defects-drill' };
   }
-  return 'home';
+  if (cleaned === 'registry/new-case-filing/checklist') {
+    return { section: 'registry', detailSlug: 'new-case-filing', focusSection: 'checklist' };
+  }
+  if (cleaned === 'registry/new-case-filing') {
+    return { section: 'registry', detailSlug: 'new-case-filing' };
+  }
+  if (cleaned === 'drafting/filing-cover-letter') {
+    return { section: 'drafting', detailSlug: 'filing-cover-letter' };
+  }
+  if (
+    cleaned === 'registry' ||
+    cleaned === 'drafting' ||
+    cleaned === 'judgments' ||
+    cleaned === 'directory' ||
+    cleaned === 'courses' ||
+    cleaned === 'owner'
+  ) {
+    return { section: cleaned };
+  }
+  return { section: 'home' };
 }
 
-function getSectionIcon(id: Exclude<SectionId, 'home'>) {
+function getSectionIcon(id: PracticeSectionId) {
   switch (id) {
     case 'registry':
       return Scale;
@@ -22,37 +67,104 @@ function getSectionIcon(id: Exclude<SectionId, 'home'>) {
 }
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<SectionId>(() =>
-    typeof window !== 'undefined' ? parseSectionFromHash(window.location.hash) : 'home'
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined' ? parseRouteFromHash(window.location.hash) : { section: 'home' }
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [siteSettings, setSiteSettings] = useState<SiteSettingsRecord>(() =>
+    getDefaultSiteSettings()
+  );
 
   useEffect(() => {
     const onHashChange = () => {
-      setActiveSection(parseSectionFromHash(window.location.hash));
+      setRoute(parseRouteFromHash(window.location.hash));
       setMobileMenuOpen(false);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const navigateTo = (section: SectionId) => {
-    const nextHash = section === 'home' ? '#/' : `#/${section}`;
+  useEffect(() => {
+    const unsubscribe = subscribeSiteSettings(
+      (nextSettings) => {
+        setSiteSettings(nextSettings);
+      },
+      (error) => {
+        console.error('Failed to subscribe to site settings:', error);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (route.detailSlug === 'new-case-filing') {
+      document.title = `${LESSON_META.title} · ${siteSettings.siteName}`;
+    } else if (route.detailSlug === 'filing-cover-letter') {
+      document.title = `${EXERCISE_META.title} · ${siteSettings.siteName}`;
+    } else if (route.detailSlug === 'filing-defects-drill') {
+      document.title = `Defect Notice & Resubmission Drill · ${siteSettings.siteName}`;
+    } else if (route.section === 'judgments') {
+      document.title = `Judgment Library · ${siteSettings.siteName}`;
+    } else if (route.section === 'directory') {
+      document.title = `Learning Directory · ${siteSettings.siteName}`;
+    } else if (route.section === 'courses') {
+      document.title = `Courses · ${siteSettings.siteName}`;
+    } else {
+      document.title = siteSettings.siteName;
+    }
+  }, [siteSettings.siteName, route.detailSlug, route.section]);
+
+  const navigateTo = (
+    section: SectionId,
+    detailSlug?: 'new-case-filing' | 'filing-cover-letter' | 'filing-defects-drill',
+    focusSection?: 'checklist'
+  ) => {
+    let nextHash = section === 'home' ? '#/' : `#/${section}`;
+    let nextRoute: AppRoute = { section };
+
+    if (section === 'registry' && detailSlug === 'new-case-filing') {
+      nextHash =
+        focusSection === 'checklist'
+          ? '#/registry/new-case-filing/checklist'
+          : '#/registry/new-case-filing';
+      nextRoute = {
+        section: 'registry',
+        detailSlug: 'new-case-filing',
+        focusSection,
+      };
+    } else if (section === 'drafting' && detailSlug === 'filing-cover-letter') {
+      nextHash = '#/drafting/filing-cover-letter';
+      nextRoute = { section: 'drafting', detailSlug: 'filing-cover-letter' };
+    } else if (section === 'courses' && detailSlug === 'filing-defects-drill') {
+      nextHash = '#/courses/court-registry-essentials/lessons/filing-defects-drill';
+      nextRoute = { section: 'courses', detailSlug: 'filing-defects-drill' };
+    }
+
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     }
-    setActiveSection(section);
+
+    setRoute(nextRoute);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (focusSection !== 'checklist') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
+  const activeSection = route.section;
   const currentModule =
-    activeSection === 'home'
+    activeSection === 'home' ||
+    activeSection === 'owner' ||
+    activeSection === 'directory' ||
+    activeSection === 'courses'
       ? null
       : PRACTICE_SECTIONS.find((section) => section.id === activeSection) ?? null;
 
+  const siteName = siteSettings.siteName;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
+    <StagingReviewGate siteName={siteName}>
+      <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 bg-[#FBF9F5]/95 border-b border-stone-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
@@ -63,15 +175,15 @@ export default function App() {
               event.preventDefault();
               navigateTo('home');
             }}
-            className="font-serif text-xl font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
+            className="font-serif text-xl font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0 max-w-[220px] sm:max-w-[280px] truncate focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
           >
-            Legal Academy
+            {siteName}
           </a>
 
           {/* Zone 2: Primary Text Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600"
+            className="hidden xl:flex items-center gap-5 text-sm font-medium text-stone-600"
           >
             <a
               href="#/"
@@ -87,6 +199,36 @@ export default function App() {
               }`}
             >
               Home
+            </a>
+            <a
+              href="#/directory"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('directory');
+              }}
+              aria-current={activeSection === 'directory' ? 'page' : undefined}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                activeSection === 'directory'
+                  ? 'text-stone-950 border-[#1E3A8A]'
+                  : 'border-transparent hover:text-stone-950 hover:border-stone-300'
+              }`}
+            >
+              Learning Directory
+            </a>
+            <a
+              href="#/courses"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('courses');
+              }}
+              aria-current={activeSection === 'courses' ? 'page' : undefined}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                activeSection === 'courses'
+                  ? 'text-stone-950 border-[#1E3A8A]'
+                  : 'border-transparent hover:text-stone-950 hover:border-stone-300'
+              }`}
+            >
+              Courses
             </a>
             {PRACTICE_SECTIONS.map((section) => {
               const isActive = activeSection === section.id;
@@ -109,6 +251,21 @@ export default function App() {
                 </a>
               );
             })}
+            <a
+              href="#/owner"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('owner');
+              }}
+              aria-current={activeSection === 'owner' ? 'page' : undefined}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                activeSection === 'owner'
+                  ? 'text-stone-950 border-[#1E3A8A]'
+                  : 'border-transparent hover:text-stone-950 hover:border-stone-300'
+              }`}
+            >
+              Owner
+            </a>
           </nav>
 
           {/* Zone 3: Primary Action & Mobile Drawer Trigger */}
@@ -129,7 +286,7 @@ export default function App() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-stone-300 text-stone-800 hover:bg-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              className="xl:hidden inline-flex items-center justify-center w-11 h-11 rounded-md border border-stone-300 text-stone-800 hover:bg-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -141,7 +298,7 @@ export default function App() {
           <nav
             id="mobile-navigation"
             aria-label="Mobile"
-            className="md:hidden border-t border-stone-200 bg-white px-4 py-4"
+            className="xl:hidden border-t border-stone-200 bg-white px-4 py-4"
           >
             <div className="flex flex-col gap-1">
               <a
@@ -158,6 +315,36 @@ export default function App() {
                 }`}
               >
                 Home
+              </a>
+              <a
+                href="#/directory"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo('directory');
+                }}
+                aria-current={activeSection === 'directory' ? 'page' : undefined}
+                className={`px-3 py-3 rounded-md text-base font-medium transition-colors ${
+                  activeSection === 'directory'
+                    ? 'bg-stone-100 text-stone-950'
+                    : 'text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                Learning Directory
+              </a>
+              <a
+                href="#/courses"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo('courses');
+                }}
+                aria-current={activeSection === 'courses' ? 'page' : undefined}
+                className={`px-3 py-3 rounded-md text-base font-medium transition-colors ${
+                  activeSection === 'courses'
+                    ? 'bg-stone-100 text-stone-950'
+                    : 'text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                Courses
               </a>
               {PRACTICE_SECTIONS.map((section) => {
                 const isActive = activeSection === section.id;
@@ -180,6 +367,21 @@ export default function App() {
                   </a>
                 );
               })}
+              <a
+                href="#/owner"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo('owner');
+                }}
+                aria-current={activeSection === 'owner' ? 'page' : undefined}
+                className={`px-3 py-3 rounded-md text-base font-medium transition-colors ${
+                  activeSection === 'owner'
+                    ? 'bg-stone-100 text-stone-950'
+                    : 'text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                Owner Dashboard
+              </a>
             </div>
           </nav>
         )}
@@ -187,7 +389,62 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1">
-        {currentModule ? (
+        {activeSection === 'owner' ? (
+          <OwnerDashboard
+            siteSettings={siteSettings}
+            onNavigateHome={() => navigateTo('home')}
+          />
+        ) : route.section === 'directory' ? (
+          <LearningDirectory
+            siteName={siteName}
+            onBackToHome={() => navigateTo('home')}
+            onOpenCourses={() => navigateTo('courses')}
+            onOpenNewCaseFiling={() => navigateTo('registry', 'new-case-filing')}
+            onOpenFilingChecklist={() => navigateTo('registry', 'new-case-filing', 'checklist')}
+            onOpenFilingCoverLetter={() => navigateTo('drafting', 'filing-cover-letter')}
+            onOpenJudgmentLibrary={() => navigateTo('judgments')}
+          />
+        ) : route.section === 'courses' && route.detailSlug === 'filing-defects-drill' ? (
+          <PremiumPracticeLesson
+            siteName={siteName}
+            courseId="court-registry-essentials"
+            lessonSlug="filing-defects-drill"
+            onBackToCourses={() => navigateTo('courses')}
+            onOpenFreeSample={() => navigateTo('registry', 'new-case-filing')}
+            onBackToHome={() => navigateTo('home')}
+          />
+        ) : route.section === 'courses' ? (
+          <CoursesPage
+            siteName={siteName}
+            onBackToHome={() => navigateTo('home')}
+            onOpenLearningDirectory={() => navigateTo('directory')}
+            onOpenFreeSample={() => navigateTo('registry', 'new-case-filing')}
+            onOpenPremiumLesson={() => navigateTo('courses', 'filing-defects-drill')}
+            onOpenFilingCoverLetter={() => navigateTo('drafting', 'filing-cover-letter')}
+            onOpenJudgmentLibrary={() => navigateTo('judgments')}
+          />
+        ) : route.section === 'registry' && route.detailSlug === 'new-case-filing' ? (
+          <NewCaseFilingLesson
+            siteName={siteName}
+            onBackToRegistry={() => navigateTo('registry')}
+            onBackToHome={() => navigateTo('home')}
+            onOpenFilingCoverLetter={() => navigateTo('drafting', 'filing-cover-letter')}
+            focusSection={route.focusSection}
+          />
+        ) : route.section === 'drafting' && route.detailSlug === 'filing-cover-letter' ? (
+          <FilingCoverLetterExercise
+            siteName={siteName}
+            onBackToDrafting={() => navigateTo('drafting')}
+            onOpenNewCaseFiling={() => navigateTo('registry', 'new-case-filing')}
+            onBackToHome={() => navigateTo('home')}
+          />
+        ) : route.section === 'judgments' ? (
+          <JudgmentLibrary
+            siteName={siteName}
+            onBackToHome={() => navigateTo('home')}
+            onNavigateSection={(section) => navigateTo(section)}
+          />
+        ) : currentModule ? (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <a
               href="#/"
@@ -198,7 +455,7 @@ export default function App() {
               className="inline-flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-950 transition-colors mb-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Back to Legal Academy Home</span>
+              <span>Back to {siteName} Home</span>
             </a>
 
             <div className="text-xs font-medium tracking-widest uppercase text-stone-500 mb-3">
@@ -213,44 +470,139 @@ export default function App() {
               {currentModule.summary}
             </p>
 
-            <div className="mt-10 bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 border-b border-stone-200">
-                <h2 className="font-serif text-xl sm:text-2xl font-medium text-stone-900">
-                  Planned Module Content
-                </h2>
-                <span className="text-xs font-medium tracking-wide text-stone-500">
-                  Scheduled for {currentModule.plannedStage}
-                </span>
-              </div>
+            {currentModule.id === 'registry' ? (
+              /* Court Registry Procedures Active Lesson Catalog (Stage 3) */
+              <div className="mt-10 bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 border-b border-stone-200">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
+                      {LESSON_META.lessonNumber} · {LESSON_META.classification}
+                    </div>
+                    <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-stone-950">
+                      {LESSON_META.title}
+                    </h2>
+                  </div>
+                  <span className="text-xs font-medium text-stone-600 whitespace-nowrap">
+                    No sign-in required
+                  </span>
+                </div>
 
-              <ul className="mt-6 space-y-4">
-                {currentModule.upcomingItems.map((item, index) => (
-                  <li key={item} className="flex items-start gap-4 text-stone-700 leading-relaxed">
-                    <span className="text-xs font-semibold tabular-nums text-[#1E3A8A] pt-1 shrink-0">
-                      0{index + 1}.
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-8 pt-6 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
-                <p className="text-sm text-stone-600">
-                  Navigation and layout are active in Stage 1. Full interactive exercises will be added in{' '}
-                  {currentModule.plannedStage}.
+                <p className="mt-4 text-sm sm:text-base text-stone-700 leading-relaxed max-w-2xl">
+                  Walk through how court registry staff receive a filing, check documents and fee
+                  status, record administrative defects, handle a corrected resubmission, register
+                  an accepted case, and refer matters requiring judicial authority.
                 </p>
-                <a
-                  href="#/"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigateTo('home');
-                  }}
-                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-stone-900 border border-stone-300 rounded-md hover:bg-stone-100 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Return to Overview
-                </a>
+
+                <ul className="mt-5 space-y-2 text-sm text-stone-700">
+                  <li>01. Five-step intake, defect, resubmission, and registration workflow</li>
+                  <li>02. Clear triggers for referring a matter to a judicial officer</li>
+                  <li>03. Fictional worked example, downloadable checklist, and practice exercise</li>
+                </ul>
+
+                <div className="mt-7 pt-6 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
+                  <a
+                    href="#/registry/new-case-filing"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateTo('registry', 'new-case-filing');
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  >
+                    <span>Open Lesson: New Case Filing</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <span className="text-xs text-stone-500">
+                    General practice example · Local rules vary by court
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : currentModule.id === 'drafting' ? (
+              /* Legal Drafting Practice Active Exercise Catalog (Stage 4A) */
+              <div className="mt-10 bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 border-b border-stone-200">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
+                      {EXERCISE_META.exerciseNumber} · {EXERCISE_META.classification}
+                    </div>
+                    <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-stone-950">
+                      {EXERCISE_META.title}
+                    </h2>
+                  </div>
+                  <span className="text-xs font-medium text-stone-600 whitespace-nowrap">
+                    No sign-in required
+                  </span>
+                </div>
+
+                <p className="mt-4 text-sm sm:text-base text-stone-700 leading-relaxed max-w-2xl">
+                  Review an annotated sample cover letter for a fictional court filing, edit the
+                  starter draft, save one practice draft on this device, and reopen it after
+                  refreshing.
+                </p>
+
+                <ul className="mt-5 space-y-2 text-sm text-stone-700">
+                  <li>01. Annotated sample filing cover letter with 7-part structural guide</li>
+                  <li>02. Fictional drafting scenario and editable starter letter</li>
+                  <li>03. Save Draft (Saved on this device), Download Word (.docx), Reset, and review checklist</li>
+                </ul>
+
+                <div className="mt-7 pt-6 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
+                  <a
+                    href="#/drafting/filing-cover-letter"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateTo('drafting', 'filing-cover-letter');
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  >
+                    <span>Open Exercise: Filing Cover Letter</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <span className="text-xs text-stone-500">
+                    Educational example · Saved on this device · Word (.docx) export
+                  </span>
+                </div>
+              </div>
+            ) : (
+              /* Planned Module (Stage 5: Judgment Library) */
+              <div className="mt-10 bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 border-b border-stone-200">
+                  <h2 className="font-serif text-xl sm:text-2xl font-medium text-stone-900">
+                    Planned Module Content
+                  </h2>
+                  <span className="text-xs font-medium tracking-wide text-stone-500">
+                    Scheduled for {currentModule.plannedStage}
+                  </span>
+                </div>
+
+                <ul className="mt-6 space-y-4">
+                  {currentModule.upcomingItems.map((item, index) => (
+                    <li key={item} className="flex items-start gap-4 text-stone-700 leading-relaxed">
+                      <span className="text-xs font-semibold tabular-nums text-[#1E3A8A] pt-1 shrink-0">
+                        0{index + 1}.
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-8 pt-6 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-sm text-stone-600">
+                    Navigation and layout are active. Full interactive features will be added in{' '}
+                    {currentModule.plannedStage}.
+                  </p>
+                  <a
+                    href="#/"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateTo('home');
+                    }}
+                    className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-stone-900 border border-stone-300 rounded-md hover:bg-stone-100 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Return to Overview
+                  </a>
+                </div>
+              </div>
+            )}
 
             {/* Quick cross-links to the other two sections */}
             <div className="mt-10 pt-8 border-t border-stone-200">
@@ -293,12 +645,10 @@ export default function App() {
                     Practical Legal Training · English Edition
                   </div>
                   <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-stone-950 text-balance leading-[1.12]">
-                    Practical training for court registry filing, legal drafting, and case law research.
+                    {siteSettings.homepageHeading}
                   </h1>
-                  <p className="mt-6 text-base sm:text-lg text-stone-700 leading-relaxed max-w-2xl">
-                    Legal Academy equips students, trainees, and practitioners with clear procedural
-                    walkthroughs, realistic drafting exercises, and a verifiable library of published
-                    court decisions.
+                  <p className="mt-6 text-base sm:text-lg text-stone-700 leading-relaxed max-w-2xl whitespace-pre-line">
+                    {siteSettings.homepageIntro}
                   </p>
 
                   <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -331,6 +681,75 @@ export default function App() {
                     <span>Official procedural sources</span>
                     <span aria-hidden="true">·</span>
                     <span>Fictional drafting exercises</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Learning Directory Highlight Section */}
+            <section
+              aria-labelledby="learning-directory-home-heading"
+              className="border-b border-stone-200 bg-[#F4F0E8]"
+            >
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                  <div className="max-w-2xl">
+                    <div className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
+                      Guided Pathways · Open Without Sign-In
+                    </div>
+                    <h2
+                      id="learning-directory-home-heading"
+                      className="mt-2 font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-stone-950"
+                    >
+                      Learning Directory for Junior Advocates &amp; Law Students
+                    </h2>
+                    <p className="mt-3 text-sm sm:text-base text-stone-700 leading-relaxed">
+                      Choose your role to jump straight to filing checklists, cover letter
+                      drafting, and verified Supreme Court of India judgments—or follow a
+                      step-by-step study order designed for law students.
+                    </p>
+                  </div>
+
+                  <div className="shrink-0">
+                    <a
+                      href="#/directory"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigateTo('directory');
+                      }}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    >
+                      <span>Open Learning Directory</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+
+                <div className="mt-8 pt-6 border-t border-stone-300/80 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-white border border-stone-200 rounded-lg p-5 sm:p-6">
+                    <div className="text-xs font-semibold uppercase tracking-widest text-stone-500">
+                      Track 01 · Quick Access
+                    </div>
+                    <h3 className="mt-1.5 font-serif text-xl font-semibold text-stone-950">
+                      Junior Advocates
+                    </h3>
+                    <p className="mt-2 text-sm text-stone-700 leading-relaxed">
+                      Direct links to New Case Filing, the Filing Checklist, the Filing Cover
+                      Letter drafting workspace, and the Judgment Library.
+                    </p>
+                  </div>
+
+                  <div className="bg-white border border-stone-200 rounded-lg p-5 sm:p-6">
+                    <div className="text-xs font-semibold uppercase tracking-widest text-stone-500">
+                      Track 02 · 3-Step Order
+                    </div>
+                    <h3 className="mt-1.5 font-serif text-xl font-semibold text-stone-950">
+                      Law Students
+                    </h3>
+                    <p className="mt-2 text-sm text-stone-700 leading-relaxed">
+                      Follow a clear sequence: read New Case Filing, practise drafting the cover
+                      letter, then find and read a verified judgment.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -429,8 +848,8 @@ export default function App() {
                     Built Around Primary Legal Standards
                   </h2>
                   <p className="mt-2 text-sm sm:text-base text-stone-700 leading-relaxed">
-                    Every section of Legal Academy separates verified procedural guidance from
-                    safe, fictional practice materials.
+                    Every section of {siteName} separates verified procedural guidance from safe,
+                    fictional practice materials.
                   </p>
                 </div>
 
@@ -459,14 +878,37 @@ export default function App() {
       <footer className="border-t border-stone-200 bg-[#FBF9F5]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="text-sm text-stone-600">
-            <span className="font-serif font-semibold text-stone-900">Legal Academy</span>
+            <span className="font-serif font-semibold text-stone-900">{siteName}</span>
             <span className="mx-2" aria-hidden="true">
               ·
             </span>
             <span>English Curriculum</span>
           </div>
 
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600">
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600"
+          >
+            <a
+              href="#/directory"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('directory');
+              }}
+              className="hover:text-stone-950 transition-colors whitespace-nowrap"
+            >
+              Learning Directory
+            </a>
+            <a
+              href="#/courses"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('courses');
+              }}
+              className="hover:text-stone-950 transition-colors whitespace-nowrap"
+            >
+              Courses
+            </a>
             <a
               href="#/registry"
               onClick={(event) => {
@@ -497,9 +939,20 @@ export default function App() {
             >
               Judgment Library
             </a>
+            <a
+              href="#/owner"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo('owner');
+              }}
+              className="hover:text-stone-950 transition-colors whitespace-nowrap"
+            >
+              Owner Dashboard
+            </a>
           </nav>
         </div>
       </footer>
     </div>
+    </StagingReviewGate>
   );
 }

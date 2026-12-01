@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "OwnerRole": {
+      "title": "OwnerRole",
+      "description": "Server- or console-managed Owner role record keyed by Firebase Auth UID. Client writes are strictly denied.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["owner"],
+          "description": "Must equal 'owner' to grant Owner privileges."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Optional reference email for the Owner account."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional timestamp recording when Owner access was granted."
+        }
+      },
+      "required": ["role"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Publicly readable site configuration for Legal Academy, editable only by a verified Owner.",
+      "type": "object",
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^\\S.*\\S$",
+          "description": "Publicly displayed site title shown in the header, homepage, footer, and document title."
+        },
+        "homepageHeading": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^\\S.*\\S$",
+          "description": "Plain English main heading displayed on the public homepage."
+        },
+        "homepageIntro": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "pattern": "^\\S[\\s\\S]*\\S$",
+          "description": "Plain English introductory paragraph displayed below the heading on the public homepage."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Owner who last saved site settings."
+        }
+      },
+      "required": ["siteName", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/owners/{ownerId}": {
+      "schema": {
+        "$ref": "#/entities/OwnerRole"
+      },
+      "description": "Stores trusted Owner role assignments keyed by Firebase Auth UID. Managed strictly in Firebase Console; client writes are blocked."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSettings"
+      },
+      "description": "Stores the public '/settings/site' configuration document. Readable publicly by document ID 'site'; writable only by a verified Owner."
+    }
+  }
+}

@@ -1,7 +1,8 @@
-export type SectionId = 'home' | 'registry' | 'drafting' | 'judgments';
+export type PracticeSectionId = 'registry' | 'drafting' | 'judgments';
+export type SectionId = 'home' | PracticeSectionId | 'directory' | 'courses' | 'owner';
 
 export interface PracticeSection {
-  id: Exclude<SectionId, 'home'>;
+  id: PracticeSectionId;
   number: string;
   navLabel: string;
   title: string;
@@ -20,13 +21,11 @@ export const PRACTICE_SECTIONS: PracticeSection[] = [
     navLabel: 'Court Registry',
     title: 'Court Registry Procedures',
     summary:
-      'Step-by-step guidance on filing civil and appellate matters, assembling compliant packets, tracking statutory deadlines, and resolving registry defect notices.',
-    scopeNote: 'Verified official rules · Filing checklists · Fictional exercises',
-    plannedStage: 'Stage 3',
+      'Step-by-step guidance on receiving new filings, checking documents and fee status, recording formal defects, handling corrected submissions, and knowing when to refer a matter to a judicial officer.',
+    scopeNote: '1 lesson available · General practice example · Open without sign-in',
+    plannedStage: '1 lesson live',
     upcomingItems: [
-      'New Case Filing workflow from intake to stamped receipt',
-      'Required cover sheets, supporting documents, and filing deadlines',
-      'Common registry defects with a fictional filing exercise and checklist',
+      'Lesson 01: New Case Filing — intake, document & fee checks, defects, resubmissions, registration, and judicial referral',
     ],
     actionLabel: 'Open Court Registry Procedures',
     featured: true,
@@ -37,13 +36,11 @@ export const PRACTICE_SECTIONS: PracticeSection[] = [
     navLabel: 'Drafting Practice',
     title: 'Legal Drafting Practice',
     summary:
-      'Work directly on annotated legal correspondence and court filings. Edit a private practice copy, reset to the model text at any time, and export your draft to Word.',
-    scopeNote: 'Annotated models · Private practice drafts · Word (.docx) export',
-    plannedStage: 'Stage 4',
+      'Study annotated legal correspondence, edit starter drafts in your browser, save a practice draft on this device, and download your current text as a Word (.docx) document.',
+    scopeNote: '1 exercise available · Saved on this device · Word (.docx) export',
+    plannedStage: '1 exercise live',
     upcomingItems: [
-      'Annotated fictional filing cover letter with explanatory margin notes',
-      'Interactive practice editor with one-click reset to the original model',
-      'Private learner draft saving and browser-based Word (.docx) download',
+      'Exercise 01: Filing Cover Letter — annotated sample, editable starter draft, Save Draft on this device, Word (.docx) export, and review checklist',
     ],
     actionLabel: 'Open Legal Drafting Practice',
   },
@@ -53,13 +50,13 @@ export const PRACTICE_SECTIONS: PracticeSection[] = [
     navLabel: 'Judgment Library',
     title: 'Judgment Library',
     summary:
-      'Search a verified collection of court decisions by case name, neutral citation, or procedural keyword, with direct links to official published judgments.',
-    scopeNote: 'Verified citations · Direct official links · Transparent coverage',
-    plannedStage: 'Stage 5',
+      'Search verified Supreme Court of India decisions by case name, neutral citation, case number, or keyword, with direct links to official published judgments on sci.gov.in.',
+    scopeNote: 'Supreme Court of India · 3 verified decisions · Open without sign-in',
+    plannedStage: '3 decisions live',
     upcomingItems: [
-      'Curated single-court starter collection with verified official sources',
-      'Search and filter by case name, citation, and legal keyword',
-      'Explicit court and date coverage notices for every indexed record',
+      'Supreme Court of India starter collection verified directly against sci.gov.in',
+      'Instant search by case name, neutral citation, case number, or keyword',
+      'Direct links to official court judgment PDFs with clear court and date coverage',
     ],
     actionLabel: 'Open Judgment Library',
   },
