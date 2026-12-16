@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,7 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
 
@@ -48,10 +50,17 @@ async function startServer() {
     res.status(404).json({ ok: false, message: 'API route not found.' });
   });
 
+  const hmrDisabled =
+    process.env.DISABLE_HMR === 'true' || Boolean(process.env.APP_URL);
+
   if (isDevelopment) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -67,14 +76,18 @@ async function startServer() {
     } else {
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          hmr: hmrDisabled ? false : true,
+          ws: { server: httpServer },
+        },
         appType: 'spa',
       });
       app.use(vite.middlewares);
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Legal Academy server listening on http://0.0.0.0:${PORT}`);
   });
 }

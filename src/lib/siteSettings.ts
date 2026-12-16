@@ -1,11 +1,11 @@
 import {
   doc,
+  getDoc,
   getDocFromServer,
-  onSnapshot,
   serverTimestamp,
   setDoc,
+  type DocumentSnapshot,
   type Timestamp,
-  type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 
@@ -158,57 +158,50 @@ function parseTimestamp(value: unknown): Date | null {
   return null;
 }
 
-export function subscribeSiteSettings(
-  onUpdate: (settings: SiteSettingsRecord) => void,
-  onError?: (error: Error) => void
-): Unsubscribe {
+function parseSiteSettingsSnapshot(snapshot: DocumentSnapshot): SiteSettingsRecord {
+  if (!snapshot.exists()) {
+    return getDefaultSiteSettings();
+  }
+
+  const data = snapshot.data();
+  const rawSiteName = typeof data.siteName === 'string' ? data.siteName.trim() : '';
+  const resolvedSiteName =
+    rawSiteName.length >= SITE_NAME_MIN_LENGTH ? rawSiteName : DEFAULT_SITE_NAME;
+
+  const rawHeading =
+    typeof data.homepageHeading === 'string' ? data.homepageHeading.trim() : '';
+  const resolvedHeading =
+    rawHeading.length >= HOMEPAGE_HEADING_MIN_LENGTH ? rawHeading : DEFAULT_HOMEPAGE_HEADING;
+
+  const rawIntro =
+    typeof data.homepageIntro === 'string' ? data.homepageIntro.replace(/\r\n/g, '\n').trim() : '';
+  const resolvedIntro =
+    rawIntro.length >= HOMEPAGE_INTRO_MIN_LENGTH
+      ? rawIntro
+      : getDefaultHomepageIntro(resolvedSiteName);
+
+  return {
+    siteName: resolvedSiteName,
+    homepageHeading: resolvedHeading,
+    homepageIntro: resolvedIntro,
+    updatedAt: parseTimestamp(data.updatedAt),
+    updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : null,
+    isDefault: false,
+  };
+}
+
+/**
+ * Fetches public site settings once on app load instead of holding an always-on
+ * real-time listener for every public visitor.
+ */
+export async function fetchSiteSettings(): Promise<SiteSettingsRecord> {
   const path = 'settings/site';
-  const ref = doc(db, 'settings', 'site');
-
-  return onSnapshot(
-    ref,
-    (snapshot) => {
-      if (!snapshot.exists()) {
-        onUpdate(getDefaultSiteSettings());
-        return;
-      }
-
-      const data = snapshot.data();
-      const rawSiteName = typeof data.siteName === 'string' ? data.siteName.trim() : '';
-      const resolvedSiteName =
-        rawSiteName.length >= SITE_NAME_MIN_LENGTH ? rawSiteName : DEFAULT_SITE_NAME;
-
-      const rawHeading =
-        typeof data.homepageHeading === 'string' ? data.homepageHeading.trim() : '';
-      const resolvedHeading =
-        rawHeading.length >= HOMEPAGE_HEADING_MIN_LENGTH ? rawHeading : DEFAULT_HOMEPAGE_HEADING;
-
-      const rawIntro =
-        typeof data.homepageIntro === 'string' ? data.homepageIntro.replace(/\r\n/g, '\n').trim() : '';
-      const resolvedIntro =
-        rawIntro.length >= HOMEPAGE_INTRO_MIN_LENGTH
-          ? rawIntro
-          : getDefaultHomepageIntro(resolvedSiteName);
-
-      onUpdate({
-        siteName: resolvedSiteName,
-        homepageHeading: resolvedHeading,
-        homepageIntro: resolvedIntro,
-        updatedAt: parseTimestamp(data.updatedAt),
-        updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : null,
-        isDefault: false,
-      });
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.GET, path);
-      } catch (wrapped) {
-        if (onError && wrapped instanceof Error) {
-          onError(wrapped);
-        }
-      }
-    }
-  );
+  try {
+    const snapshot = await getDoc(doc(db, 'settings', 'site'));
+    return parseSiteSettingsSnapshot(snapshot);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
 }
 
 export async function checkOwnerRole(uid: string): Promise<OwnerAccessStatus> {
@@ -231,7 +224,10 @@ export async function checkOwnerRole(uid: string): Promise<OwnerAccessStatus> {
   }
 }
 
-export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSettingsInput> {
+export async function saveSiteSettings(
+  input: SiteSettingsInput,
+  currentSettings?: SiteSettingsRecord
+): Promise<SiteSettingsRecord> {
   const siteNameCheck = validateSiteName(input.siteName);
   if (!siteNameCheck.valid) {
     throw new Error(siteNameCheck.error);
@@ -252,6 +248,16 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
     throw new Error('You must sign in with an Owner Google account to change site settings.');
   }
 
+  if (
+    currentSettings &&
+    !currentSettings.isDefault &&
+    currentSettings.siteName === siteNameCheck.normalized &&
+    currentSettings.homepageHeading === headingCheck.normalized &&
+    currentSettings.homepageIntro === introCheck.normalized
+  ) {
+    return currentSettings;
+  }
+
   const path = 'settings/site';
   const payload = {
     siteName: siteNameCheck.normalized,
@@ -267,6 +273,9 @@ export async function saveSiteSettings(input: SiteSettingsInput): Promise<SiteSe
       siteName: siteNameCheck.normalized,
       homepageHeading: headingCheck.normalized,
       homepageIntro: introCheck.normalized,
+      updatedAt: new Date(),
+      updatedBy: currentUser.uid,
+      isDefault: false,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);

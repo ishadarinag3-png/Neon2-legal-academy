@@ -34,8 +34,7 @@ service cloud.firestore {
       return isVerifiedUser()
         && isValidId(request.auth.uid)
         && exists(/databases/$(database)/documents/owners/$(request.auth.uid))
-        && 'role' in get(/databases/$(database)/documents/owners/$(request.auth.uid)).data
-        && get(/databases/$(database)/documents/owners/$(request.auth.uid)).data.role == 'owner';
+        && get(/databases/$(database)/documents/owners/$(request.auth.uid)).data.get('role', '') == 'owner';
     }
 
     function isValidOptionalHomepageHeading(data) {
@@ -76,7 +75,7 @@ service cloud.firestore {
 
     // Console-managed Owner role directory (client writes strictly forbidden)
     match /owners/{ownerId} {
-      allow get: if isSignedIn()
+      allow get: if isVerifiedUser()
         && isValidId(ownerId)
         && request.auth.uid == ownerId;
       allow list: if false;

@@ -30,6 +30,7 @@ import {
 
 interface OwnerDashboardProps {
   siteSettings: SiteSettingsRecord;
+  onSettingsSaved?: (nextSettings: SiteSettingsRecord) => void;
   onNavigateHome: () => void;
 }
 
@@ -56,7 +57,11 @@ function formatReadableError(error: unknown): string {
   return error.message;
 }
 
-export function OwnerDashboard({ siteSettings, onNavigateHome }: OwnerDashboardProps) {
+export function OwnerDashboard({
+  siteSettings,
+  onSettingsSaved,
+  onNavigateHome,
+}: OwnerDashboardProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authReady, setAuthReady] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
@@ -193,14 +198,18 @@ export function OwnerDashboard({ siteSettings, onNavigateHome }: OwnerDashboardP
 
     setSaving(true);
     try {
-      const saved = await saveSiteSettings({
-        siteName: siteNameInput,
-        homepageHeading: headingInput,
-        homepageIntro: introInput,
-      });
+      const saved = await saveSiteSettings(
+        {
+          siteName: siteNameInput,
+          homepageHeading: headingInput,
+          homepageIntro: introInput,
+        },
+        siteSettings
+      );
       setSiteNameInput(saved.siteName);
       setHeadingInput(saved.homepageHeading);
       setIntroInput(saved.homepageIntro);
+      onSettingsSaved?.(saved);
       setSaveMessage(
         `Saved site settings for "${saved.siteName}" to Firestore. Refresh the page or return to Home to verify persistence.`
       );

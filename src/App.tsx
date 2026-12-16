@@ -17,8 +17,8 @@ import {
 import { EXERCISE_META } from './data/filingCoverLetterExercise';
 import { LESSON_META } from './data/newCaseFilingLesson';
 import {
+  fetchSiteSettings,
   getDefaultSiteSettings,
-  subscribeSiteSettings,
   type SiteSettingsRecord,
 } from './lib/siteSettings';
 
@@ -85,15 +85,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeSiteSettings(
-      (nextSettings) => {
-        setSiteSettings(nextSettings);
-      },
-      (error) => {
-        console.error('Failed to subscribe to site settings:', error);
-      }
-    );
-    return () => unsubscribe();
+    let active = true;
+    fetchSiteSettings()
+      .then((nextSettings) => {
+        if (active) {
+          setSiteSettings(nextSettings);
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load site settings:', error);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -392,6 +396,7 @@ export default function App() {
         {activeSection === 'owner' ? (
           <OwnerDashboard
             siteSettings={siteSettings}
+            onSettingsSaved={setSiteSettings}
             onNavigateHome={() => navigateTo('home')}
           />
         ) : route.section === 'directory' ? (

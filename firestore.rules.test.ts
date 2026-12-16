@@ -128,7 +128,7 @@ function canWriteSettings(
 }
 
 function canGetOwner(auth: AuthContext, ownerId: string): boolean {
-  return Boolean(auth && isValidId(ownerId) && auth.uid === ownerId);
+  return Boolean(auth && auth.emailVerified && isValidId(ownerId) && auth.uid === ownerId);
 }
 
 async function expectPermissionDenied(label: string, fn: () => Promise<unknown>): Promise<void> {
@@ -239,7 +239,12 @@ async function run(): Promise<void> {
   assert.equal(
     canGetOwner(learnerAuth, 'uid_learner'),
     true,
-    'Signed-in user can check only their own owner doc'
+    'Signed-in user with verified email can check only their own owner doc'
+  );
+  assert.equal(
+    canGetOwner(unverifiedOwnerAuth, 'uid_owner'),
+    false,
+    'Unverified email must be denied reading /owners doc'
   );
   assert.equal(
     canWriteSettings(unverifiedOwnerAuth, 'site', {
