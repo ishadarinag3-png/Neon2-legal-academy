@@ -121,7 +121,7 @@ export function NewCaseFilingLesson({
             event.preventDefault();
             onBackToHome();
           }}
-          className="hover:text-stone-950 transition-colors"
+          className="inline-flex items-center min-h-[44px] hover:text-stone-950 transition-colors"
         >
           {siteName} Home
         </a>
@@ -321,7 +321,7 @@ export function NewCaseFilingLesson({
             <button
               type="button"
               onClick={handleDownloadChecklist}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>Download Checklist (.txt)</span>
@@ -571,7 +571,7 @@ export function NewCaseFilingLesson({
                 event.preventDefault();
                 onOpenFilingCoverLetter();
               }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
               <span>Practice Filing Cover Letter</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

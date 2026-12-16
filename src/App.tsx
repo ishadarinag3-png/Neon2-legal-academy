@@ -506,7 +506,7 @@ export default function App() {
                       event.preventDefault();
                       navigateTo('registry', 'new-case-filing');
                     }}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                   >
                     <span>Open Lesson: New Case Filing</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -552,7 +552,7 @@ export default function App() {
                       event.preventDefault();
                       navigateTo('drafting', 'filing-cover-letter');
                     }}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                   >
                     <span>Open Exercise: Filing Cover Letter</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -658,7 +658,7 @@ export default function App() {
                         event.preventDefault();
                         navigateTo('registry');
                       }}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                     >
                       <span>Explore Court Registry Procedures</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -717,7 +717,7 @@ export default function App() {
                         event.preventDefault();
                         navigateTo('directory');
                       }}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                     >
                       <span>Open Learning Directory</span>
                       <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

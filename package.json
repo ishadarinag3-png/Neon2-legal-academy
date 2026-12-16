@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "db:backup": "tsx src/server/dbMaintenance.ts backup",
+    "db:restore": "tsx src/server/dbMaintenance.ts restore",
+    "db:verify": "tsx src/server/dbMaintenance.ts verify"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

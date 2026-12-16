@@ -167,7 +167,7 @@ export function FilingCoverLetterExercise({
             event.preventDefault();
             onOpenNewCaseFiling();
           }}
-          className="hover:text-stone-950 transition-colors"
+          className="inline-flex items-center min-h-[44px] hover:text-stone-950 transition-colors"
         >
           New Case Filing Lesson
         </a>
@@ -180,7 +180,7 @@ export function FilingCoverLetterExercise({
             event.preventDefault();
             onBackToHome();
           }}
-          className="hover:text-stone-950 transition-colors"
+          className="inline-flex items-center min-h-[44px] hover:text-stone-950 transition-colors"
         >
           {siteName} Home
         </a>

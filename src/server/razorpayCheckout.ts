@@ -292,7 +292,7 @@ export async function createRazorpayTestOrder(options: {
           courseId: course.courseId,
           courseTitle: course.title,
           learnerUid: learner.uid,
-          environment: 'test_stage_6c',
+          environment: 'test_staging',
         },
       }),
     });

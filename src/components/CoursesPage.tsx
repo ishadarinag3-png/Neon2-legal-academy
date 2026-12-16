@@ -502,7 +502,7 @@ export function CoursesPage({
                     event.preventDefault();
                     onOpenFreeSample();
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-stone-900 bg-white border border-stone-300 rounded-md hover:bg-stone-100 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-stone-900 bg-white border border-stone-300 rounded-md hover:bg-stone-100 transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                 >
                   <span>{course.freeSampleLabel}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -515,7 +515,7 @@ export function CoursesPage({
                       event.preventDefault();
                       onOpenPremiumLesson();
                     }}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm sm:text-base font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
                   >
                     <Unlock className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Open Premium Practice Lesson</span>
@@ -662,7 +662,7 @@ export function CoursesPage({
                             event.preventDefault();
                             onOpenPremiumLesson();
                           }}
-                          className="mt-3.5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors whitespace-nowrap"
+                          className="mt-3.5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#172E6E] transition-colors sm:whitespace-nowrap"
                         >
                           <span>Open Premium Practice Lesson</span>
                           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
